@@ -459,3 +459,127 @@ exec guile -L . "$0"
 ;;   - single rest, wrong type
 ;;   - multiple rest, wrong types
 
+
+;;; all lambda-typed forms
+
+
+;; type definition:
+;; - arguments
+;;   - no argument
+;;   - single argument
+;;   - multiple arguments
+
+(lambda-typed () () #f)
+(lambda-typed (a) (float?) #f)
+(lambda-typed (a b) (float? string?) #f)
+
+;; - rest
+;;   - no rest types
+;;   - single rest type
+;;   - check all rest types with procedure
+;;   - circular rest types
+
+; (lambda-typed (. r) () #f)
+; (lambda-typed (. r) (:: float?) #f)
+; (lambda-typed (. r) ((:: all-float?)) #f)
+; (lambda-typed (. r) ((:: float? string?)) #f)
+
+;; - return
+;;   - no return type
+;;   - single return type
+;;   - check all return types with procedure
+;;   - multiple return types (fixed number)
+
+(lambda-typed () () #f)
+(lambda-typed () (-> float?) 1.)
+(lambda-typed () ((-> all-float?)) (values 1. 1.))
+(lambda-typed () ((-> float? string?)) (values 1. "a"))
+
+;; body
+;; - correct single return type
+;; - wrong single return type
+;; - correct number of multiple return types
+;; - wrong number of multiple return types
+;; - correct number of multiple return types, but one wrong type
+;; - wrong number of multiple return types, but one wrong type
+
+(lambda-typed () (-> float?) 1.)
+(lambda-typed () (-> float?) "a")
+(lambda-typed () ((-> all-float?)) (values 1. 1.))
+(lambda-typed () ((-> all-float?)) (values "a" 1.))
+(lambda-typed () ((-> all-float?)) (values 1. "a"))
+(lambda-typed () ((-> float? string?)) (values 1. "a"))
+(lambda-typed () ((-> float? string?)) (values "a" 1.))
+(lambda-typed () ((-> float? string?)) (values 1. "a"))
+
+;;; permutations
+
+;; args + rest
+
+; (lambda-typed (a . r) (float?) #f)
+; (lambda-typed (a . r) (float? :: float?) #f)
+; (lambda-typed (a . r) (float? (:: all-float?)) #f)
+; (lambda-typed (a . r) (float? (:: float? string?)) #f)
+; 
+; (lambda-typed (a b . r) (float? string?) #f)
+; (lambda-typed (a b . r) (float? string? :: float?) #f)
+; (lambda-typed (a b . r) (float? string? (:: all-float?)) #f)
+; (lambda-typed (a b . r) (float? string? (:: float? string?)) #f)
+; 
+;; args + ret
+
+(lambda-typed (a) (float? -> float?) 1.)
+(lambda-typed (a) (float? (-> all-float?)) (values 1. 1.))
+(lambda-typed (a) (float? (-> float? string?)) (values 1. "a"))
+
+(lambda-typed (a b) (float? string? -> float?) 1.)
+(lambda-typed (a b) (float? string? (-> all-float?)) (values 1. 1.))
+(lambda-typed (a b) (float? string? (-> float? string?)) (values 1. "a"))
+
+;; rest + ret
+
+; (lambda-typed (. r) (:: float? -> float?) 1.)
+; (lambda-typed (. r) (:: float? (-> all-float?)) (values 1.))
+; (lambda-typed (. r) (:: float? (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (. r) ((:: all-float?) -> float?) 1.)
+; (lambda-typed (. r) ((:: all-float?) (-> all-float?)) 1.)
+; (lambda-typed (. r) ((:: all-float?) (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (. r) ((:: float? string?) -> float?) 1.)
+; (lambda-typed (. r) ((:: float? string?) (-> all-float?)) (values 1. 1.))
+; (lambda-typed (. r) ((:: float? string?) (-> float? string?)) (values 1. "a"))
+
+;; args + rest + ret
+
+; (lambda-typed (a . r) (float? -> float?) 1.)
+; (lambda-typed (a . r) (float? (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a . r) (float? (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (a . r) (float? :: float? -> float?) 1.)
+; (lambda-typed (a . r) (float? :: float? (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a . r) (float? :: float? (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (a . r) (float? (:: all-float?) -> float?) 1.)
+; (lambda-typed (a . r) (float? (:: all-float?) (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a . r) (float? (:: all-float?) (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (a . r) (float? (:: float? string?) -> float?) 1.)
+; (lambda-typed (a . r) (float? (:: float? string?) (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a . r) (float? (:: float? string?) (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (a b . r) (float? string? -> float?) 1.)
+; (lambda-typed (a b . r) (float? string? (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a b . r) (float? string? (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (a b . r) (float? string? :: float? -> float?) 1.)
+; (lambda-typed (a b . r) (float? string? :: float? (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a b . r) (float? string? :: float? (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (a b . r) (float? string? (:: all-float?) -> float?) 1.)
+; (lambda-typed (a b . r) (float? string? (:: all-float?) (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a b . r) (float? string? (:: all-float?) (-> float? string?)) (values 1. "a"))
+; 
+; (lambda-typed (a b . r) (float? string? (:: float? string?) -> float?) 1.)
+; (lambda-typed (a b . r) (float? string? (:: float? string?) (-> all-float?)) (values 1. 1.))
+; (lambda-typed (a b . r) (loat? string? (:: float? string?) (-> float? string?)) (values 1. "a"))

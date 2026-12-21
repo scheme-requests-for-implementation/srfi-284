@@ -79,7 +79,7 @@ SPDX-License-Identifier: MIT
 
     <pre><code>(define-typed (foo a) (number? -> string?)
   (number->string a))</code></pre>
-    <p>This second form holds predicate procedures (e.g. <code>number?</code>. The initial predicates are the checks for the arguments, after the <code>-></code> follows the check for the return value. Rest arguments can by typed by marking their start with <code>::</code></p>
+    <p>This second form holds predicate procedures (e.g. <code>number?</code>). The initial predicates are the checks for the arguments, after the <code>-></code> follows the check for the return value. Rest arguments can by typed by marking their start with <code>::</code></p>
 
     <pre><code>(define-typed (foo a . rest) (number? :: number? -> string?)
   (string-join (cons (number->string a) (map number->string rest))))</code></pre>
@@ -126,12 +126,13 @@ SPDX-License-Identifier: MIT
   (values (number->string a) a))
 
 ;; type the argument and use a single predicate for all return values
-(define (all-integer? val) (not (member #f (map integer? val))))
+(import (only (srfi :1) every))
+(define (all-integer? val) (every integer? val))
 (define-typed (foo a) (integer? (-> all-integer?))
   (values a a))
 
-;; type the list contents
-(define-typed (foo a . b) (-> (λ(x)(not (member #f (map string? x)))))
+;; type the list contents with a lambda
+(define-typed (foo a . b) (-> (λ(x)(every string? x)))
   (map number->string b))
 
 ;; use srfi :26 cut to cleanly represent number range checks
@@ -153,12 +154,12 @@ SPDX-License-Identifier: MIT
 (foo 5) ;; => "return value"
 (procedure-documentation foo) ;; => "docstring"
 (procedure-properties foo)
-;; => ((rest-types-display . rest?)
+;; => ((argument-types #&lt;procedure integer? (_)>)
+;;     (return-types . #&lt;procedure string? (_)>)
+;;     (rest-types . #f)
 ;;     (argument-types-display integer?)
 ;;     (return-types-display return-single string?)
-;;     (rest-types . #f)
-;;     (argument-types #&lt;procedure integer? (_)>)
-;;     (return-types . #&lt;procedure string? (_)>)
+;;     (rest-types-display)
 ;;     (name . foo)
 ;;     (documentation . "docstring")
 ;;     (prop val))
@@ -190,16 +191,16 @@ SPDX-License-Identifier: MIT
 ;; => #f
 ;; available type properties
 (procedure-properties foo)
-;; => ((rest-types-display each-element integer?)
-;;     (argument-types-display integer? integer?)
-;;     (return-types-display return-single list?)
-;;     (rest-types . #&lt;procedure each-element (args)>)
-;;     (argument-types #&lt;procedure integer? (_)> #&lt;procedure integer? (_)>)
+;; => ((argument-types #&lt;procedure integer? (_)> #&lt;procedure integer? (_)>)
 ;;     (return-types . #&lt;procedure list? (_)>)
+;;     (rest-types . #&lt;procedure each-element (args)>)
+;;     (argument-types-display integer? integer?)
+;;     (rest-types-display each-element integer?)
+;;     (return-types-display return-single list?)
 ;;     (name . foo))
     </code></pre>
 
-<p>You can use the <code>*-display</code> properties to present information about the types, for example in documentation, in an editor, or in error-messages.</p>
+<p>You can use the <code>*-display</code> properties to present information about the types, for example in documentation, in an editor, or in error-messages. The <code>cdr</code> of these properties, if not <code>null?</code>, is the information to display.</p>
 
 <p>SRFI-284 also supports <code>procedure-checks-of</code>, <code>procedure-types-of</code>, <code>check->sexp</code> and <code>type->sexp</code> from <a href="https://srfi.schemers.org/srfi-283/srfi-283.html">SRFI 283</a>, but not <code>type-of</code>, because checks on values are explicitly excluded from SRFI-284: it purely enables using procedures as checked API boundary that can enable implementations to emit more efficient code.</p>
 
@@ -218,16 +219,16 @@ SPDX-License-Identifier: MIT
         | (&lt;argtypes> &lt;resttypes> &lt;rettypes>)
 &lt;argtypes> = &lt;argtype> ...
 &lt;resttypes> = :: &lt;resttype> ; 1: simple return check
-        | (:: &lt;listtype>)      ; 2: all rest values,
-                                  ;    checked with a single
-                                  ;    procedure that receives the
-                                  ;    rest values as list
+        | (:: &lt;listtype>)   ; 2: all rest values,
+                            ;    checked with a single
+                            ;    procedure that receives the
+                            ;    rest values as list
         | (:: &lt;resttype> &lt;resttype> &lt;resttype> ...) ; 3: circular rest types
 &lt;rettypes> = -> &lt;rettype> ; 1: simple return check
-        | (-> &lt;listtype>)    ; 2: multiple returns,
-                                ;    checked with a single
-                                ;    procedure that receives the
-                                ;    return values as list
+        | (-> &lt;listtype>) ; 2: multiple returns,
+                          ;    checked with a single
+                          ;    procedure that receives the
+                          ;    return values as list
         | (-> &lt;rettype> &lt;rettype> &lt;rettype> ...) ; 3: multiple return values
 &lt;artype> = &lt;type>
 &lt;resttype> = &lt;type>
@@ -258,9 +259,11 @@ SPDX-License-Identifier: MIT
 
     <p>The forms <code>lambda-typed</code> and <code>lambda-typed*</code> relate to <code>define-typed</code> and <code>define-typed*</code> just like <code>lambda</code> and <code>lambda*</code> relate to <code>define</code> and <code>define*</code>. They will most likely have no name property.</p>
 
+    <p>Caveat: the implementation of the lambda-forms does not have rest argument support, yet.</p>
+
 <h2 id="implementation">Implementation</h2>
 
-<p>The sample implementation in <a href="define-typed.scm">define-typed.scm</a> is far more complex than required because it grew out of the structural type support, but it implements all features described here for Guile Scheme, and its performance matches that of hand-typed code. For the simple arithmetic procedure in the benchmark, the typed version reaches 3x the performance of the untyped procedure. To check support and performance, use the test file <a href="benchmark.scm">benchmark.scm</a>.
+<p>The sample implementation in <a href="define-typed.scm">define-typed.scm</a> is far more complex than required because it grew out of the structural type support, but it implements all features described here for Guile Scheme, and its performance matches that of hand-typed code. For the simple arithmetic procedure in the benchmark, the typed version reaches 3x the performance of the untyped procedure. To check support and performance, use the test file <a href="benchmark.scm">benchmark.scm</a>. To test definitions with all permutations of argument types, rest types, and return types, use the test file <a href="test.scm">test.scm</a>.
 
 <h2 id="acknowledgements">Acknowledgements</h2>
 
