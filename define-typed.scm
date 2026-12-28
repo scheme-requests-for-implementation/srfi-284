@@ -151,11 +151,17 @@
                def lamb check ;; define or define*, ...
                body ...))
              (properties-helper (lamb (args ...) body ...))
-             (type-properties-helper (lambda ()
-                                       #((return-types-display . (ret-kind ret-values))
-                                         (argument-types-display types ...)
-                                         (rest-types-display . rest?))
-                                       #f)))
+             (type-properties-helper (if ret-values
+                                         (lambda ()
+                                           #((return-types-display . (ret-kind ret-values))
+                                             (argument-types-display types ...)
+                                             (rest-types-display))
+                                           #f)
+                                         (lambda ()
+                                           #((return-types-display)
+                                             (argument-types-display types ...)
+                                             (rest-types-display))
+                                           #f))))
          ;; add properties to the defined procedure
          (add-properties! proc #f properties-helper type-properties-helper
                           ret-values #f (list types ...))
@@ -173,11 +179,17 @@
                def lamb check ;; define or define*, ...
                body ...))
              (properties-helper (lamb (args ...) body ...))
-             (type-properties-helper (lambda ()
-                                       #((return-types-display . (ret-kind ret-values))
-                                         (argument-types-display types ...)
-                                         (rest-types-display . rest?))
-                                       #f)))
+             (type-properties-helper (if ret-values
+                                         (lambda ()
+                                           #((return-types-display . (ret-kind ret-values))
+                                             (argument-types-display types ...)
+                                             (rest-types-display . rest?))
+                                           #f)
+                                         (lambda ()
+                                           #((return-types-display)
+                                             (argument-types-display types ...)
+                                             (rest-types-display . rest?))
+                                           #f))))
          ;; add properties to the defined procedure
          (add-properties! proc #f properties-helper type-properties-helper
                           ret-values rest? (list types ...))
@@ -195,11 +207,17 @@
              def lamb check ;; define or define*, ...
              body ...))
        (let ((properties-helper (lamb (args ...) body ...))
-             (type-properties-helper (lambda ()
-                                       #((return-types-display . (ret-kind ret-values))
-                                         (argument-types-display types ...)
-                                         (rest-types-display . rest?))
-                                       #f)))
+             (type-properties-helper (if ret-values
+                                         (lambda ()
+                                           #((return-types-display . (ret-kind ret-values))
+                                             (argument-types-display types ...)
+                                             (rest-types-display))
+                                           #f)
+                                         (lambda ()
+                                           #((return-types-display)
+                                             (argument-types-display types ...)
+                                             (rest-types-display))
+                                           #f))))
          ;; add properties to the defined procedure
          (add-properties! procname (and procname 'procname) properties-helper type-properties-helper
                           ret-values #f (list types ...)))))
@@ -216,11 +234,17 @@
              def lamb check ;; define or define*, ...
              body ...))
        (let ((properties-helper (lamb (args ... . rest) body ...))
-             (type-properties-helper (lambda ()
-                                       #((return-types-display . (ret-kind ret-values))
-                                         (argument-types-display types ...)
-                                         (rest-types-display . rest?))
-                                       #f)))
+             (type-properties-helper (if ret-values
+                                         (lambda ()
+                                           #((return-types-display . (ret-kind ret-values))
+                                             (argument-types-display types ...)
+                                             (rest-types-display . rest?))
+                                           #f)
+                                         (lambda ()
+                                           #((return-types-display)
+                                             (argument-types-display types ...)
+                                             (rest-types-display . rest?))
+                                           #f))))
          ;; add properties to the defined procedure
          (add-properties! procname (and procname 'procname) properties-helper type-properties-helper
                           ret-values rest? (list types ...)))))))
@@ -540,7 +564,7 @@
         body ...)
      (define-typed/helper procname (args ...)
        (types ...)
-       #f ;; TODO three more blocks for rest? support
+       #f
        call-and-check-return-type/multiple
        return-multiple
        (list ret1? ret2? ret*? ...) ;; return-checkers
@@ -576,7 +600,6 @@
        return-multiple
        (list ret1? ret2? ret*? ...)
        body ...))    ;; single return checker: only check one value, further values are
-    ;; TODO
     ((_ (procname args ... . rest)
         (types ... (-> ret?))
         body ...)
@@ -587,7 +610,6 @@
        return-proc
        ret?
        body ...))
-    ;; TODO
     ((_ (procname args ... . rest)
         (types ... (-> ret1? ret2? ret*? ...))
         body ...)
@@ -636,9 +658,8 @@
        #f
        body ...))
     ))
-    ;; TODO add blocks for rest support without ret? Do not support
-    ;; ret? types ... :: rest? for now, that’s already provided by
-    ;; :: rest? ⇒ (types ... :: rest?) need not check for
+    ;; Do not support ret? types ... :: rest? for now, that’s already
+    ;; provided by :: rest? ⇒ (types ... :: rest?) need not check for
     ;; a return type as long as rest? does not support ret? t ...
 
 (define-syntax lambda-typed
